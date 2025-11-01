@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:student_app/core/router/app_router.dart';
 import 'package:student_app/presentation/widgets/announcement_card.dart';
+import 'package:student_app/presentation/widgets/notice_detail_modal.dart';
 
 class NoticeBoardScreen extends StatelessWidget {
   const NoticeBoardScreen({super.key});
@@ -51,6 +51,7 @@ class NoticeBoardScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     final allAnnouncements = [
       {
         'id': 'gen003',
@@ -106,43 +107,47 @@ class NoticeBoardScreen extends StatelessWidget {
     }).toList();
 
     return Scaffold(
+      backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(
         title: const Text('Notice Board'),
       ),
-      body: ListView.builder(
-        physics: const ClampingScrollPhysics(),
-        padding: const EdgeInsets.all(16.0),
-        itemCount: displayedAnnouncements.length,
-        itemBuilder: (context, index) {
-          final announcement = displayedAnnouncements[index];
+      body: SafeArea(
+        bottom: true,
+        child: ListView.builder(
+          physics: const ClampingScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(16.0, 16.0, 16.0, 16.0),
+          itemCount: displayedAnnouncements.length,
+          itemBuilder: (context, index) {
+            final announcement = displayedAnnouncements[index];
 
-          final bool isPastAnnouncement =
-              _isPast(announcement['date'] as String);
+            final bool isPastAnnouncement =
+                _isPast(announcement['date'] as String);
 
-          return Padding(
-            padding: const EdgeInsets.only(bottom: 16.0),
-            child: GestureDetector(
-              onTap: () {
-                Navigator.pushNamed(
-                  context,
-                  AppRouter.noticeDetail,
-                  arguments: announcement,
-                );
-              },
-              // --- THIS IS THE FIX ---
-              // The 'color' property has been removed from the constructor call.
-              // The card now handles its own gradient background.
-              // A new 'isPast' property is added to handle the greyed-out state.
-              child: AnnouncementCard(
-                category: announcement['category'] as String,
-                title: announcement['title'] as String,
-                date: announcement['date'] as String,
-                iconAsset: _getIconAsset(announcement['category'] as String),
-                isPast: isPastAnnouncement,
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 16.0),
+              child: GestureDetector(
+                onTap: () {
+                  NoticeDetailModal.show(
+                    context,
+                    category: announcement['category'] as String,
+                    title: announcement['title'] as String,
+                    date: announcement['date'] as String,
+                    content: announcement['content'] as String,
+                    iconAsset:
+                        _getIconAsset(announcement['category'] as String),
+                  );
+                },
+                child: AnnouncementCard(
+                  category: announcement['category'] as String,
+                  title: announcement['title'] as String,
+                  date: announcement['date'] as String,
+                  iconAsset: _getIconAsset(announcement['category'] as String),
+                  isPast: isPastAnnouncement,
+                ),
               ),
-            ),
-          );
-        },
+            );
+          },
+        ),
       ),
     );
   }

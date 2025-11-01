@@ -4,9 +4,9 @@ import 'dart:async';
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import '../../../core/providers/dashboard_provider.dart';
-import '../../../core/router/app_router.dart';
-import '../multimedia/multimedia_screen.dart';
+import '../multimedia/chat_detail_screen.dart';
 import '../notifications/notification_screen.dart';
 import '../support/support_screen.dart';
 import '../timetable/timetable_screen.dart';
@@ -18,7 +18,7 @@ import '../../widgets/exams_results_card.dart';
 import '../../widgets/announcement_card.dart';
 import '../../widgets/live_update_grid_item.dart';
 import '../../widgets/manage_accounts_sheet.dart';
-import '../../../core/utils/avatar_utils.dart';
+import '../../widgets/notice_detail_modal.dart';
 
 class DashboardHomeScreen extends ConsumerStatefulWidget {
   final Map<String, String> selectedStudent;
@@ -120,7 +120,12 @@ class _DashboardHomeScreenState extends ConsumerState<DashboardHomeScreen> {
         screen = const FeesScreen();
         break;
       case 'Multimedia':
-        screen = const MultimediaScreen();
+        // Navigate directly to St. Theresa's College chat
+        screen = const ChatDetailScreen(
+          groupName: 'St. Theresa\'s College',
+          avatarUrl: 'assets/images/school_logo.png',
+          chatType: 'class',
+        );
         break;
       case 'Academics':
         screen = const ExamsResultsScreen();
@@ -154,7 +159,10 @@ class _DashboardHomeScreenState extends ConsumerState<DashboardHomeScreen> {
     final theme = Theme.of(context);
     final isDarkMode = theme.brightness == Brightness.dark;
     final announcements = ref.watch(announcementsProvider);
-    final liveUpdateItems = ref.watch(liveUpdateItemsProvider);
+    final liveUpdateItems = ref
+        .watch(liveUpdateItemsProvider)
+        .where((item) => item.title != 'Support')
+        .toList();
 
     return Container(
       color: theme.scaffoldBackgroundColor,
@@ -164,7 +172,7 @@ class _DashboardHomeScreenState extends ConsumerState<DashboardHomeScreen> {
           children: [
             ListView(
               physics: const ClampingScrollPhysics(),
-              padding: const EdgeInsets.only(top: 120, bottom: 20),
+              padding: const EdgeInsets.only(top: 100, bottom: 20),
               children: [
                 SizedBox(
                   height: 160,
@@ -179,16 +187,13 @@ class _DashboardHomeScreenState extends ConsumerState<DashboardHomeScreen> {
                         padding: const EdgeInsets.symmetric(horizontal: 4.0),
                         child: GestureDetector(
                           onTap: () {
-                            Navigator.pushNamed(
+                            NoticeDetailModal.show(
                               context,
-                              AppRouter.noticeDetail,
-                              arguments: {
-                                'id': item.id,
-                                'category': item.category,
-                                'title': item.title,
-                                'date': item.date,
-                                'content': item.content,
-                              },
+                              category: item.category,
+                              title: item.title,
+                              date: item.date,
+                              content: item.content,
+                              iconAsset: item.iconAsset,
                             );
                           },
                           child: AnnouncementCard(
@@ -203,7 +208,7 @@ class _DashboardHomeScreenState extends ConsumerState<DashboardHomeScreen> {
                     },
                   ),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 12),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: List.generate(announcements.length, (index) {
@@ -224,39 +229,110 @@ class _DashboardHomeScreenState extends ConsumerState<DashboardHomeScreen> {
                     );
                   }),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 12),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 20),
                   child: Text(
-                    'Live Updates',
-                    style: theme.textTheme.headlineSmall
-                        ?.copyWith(fontWeight: FontWeight.bold),
+                    'Quick Links',
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 20,
+                    ),
                   ),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 12),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
-                  child: GridView.builder(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    itemCount: liveUpdateItems.length,
-                    gridDelegate:
-                        const SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 2,
-                      crossAxisSpacing: 20,
-                      mainAxisSpacing: 36,
-                      childAspectRatio: 0.95,
-                    ),
-                    itemBuilder: (context, index) {
-                      final item = liveUpdateItems[index];
-                      return LiveUpdateGridItem(
-                        title: item.title,
-                        iconAsset: item.iconAsset,
-                        notificationCount: item.notificationCount,
-                        statusTag: item.statusTag,
-                        onTap: () => _navigateToSection(context, item.title),
-                      );
-                    },
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+                  child: Column(
+                    children: [
+                      // First row: Homework and Fees side by side
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Flexible(
+                            flex: 4,
+                            child: liveUpdateItems.isNotEmpty
+                                ? LiveUpdateGridItem(
+                                    title: liveUpdateItems[0].title,
+                                    iconAsset: liveUpdateItems[0].iconAsset,
+                                    notificationCount:
+                                        liveUpdateItems[0].notificationCount,
+                                    statusTag: liveUpdateItems[0].statusTag,
+                                    onTap: () => _navigateToSection(
+                                        context, liveUpdateItems[0].title),
+                                  )
+                                : const SizedBox.shrink(),
+                          ),
+                          const SizedBox(width: 20),
+                          Flexible(
+                            flex: 5,
+                            child: liveUpdateItems.length > 1
+                                ? LiveUpdateGridItem(
+                                    title: liveUpdateItems[1].title,
+                                    iconAsset: liveUpdateItems[1].iconAsset,
+                                    notificationCount:
+                                        liveUpdateItems[1].notificationCount,
+                                    statusTag: liveUpdateItems[1].statusTag,
+                                    onTap: () => _navigateToSection(
+                                        context, liveUpdateItems[1].title),
+                                  )
+                                : const SizedBox.shrink(),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 20),
+                      // Second row: Multimedia full width
+                      if (liveUpdateItems.length > 2)
+                        AspectRatio(
+                          aspectRatio: 2.2,
+                          child: LiveUpdateGridItem(
+                            title: liveUpdateItems[2].title,
+                            iconAsset: liveUpdateItems[2].iconAsset,
+                            notificationCount:
+                                liveUpdateItems[2].notificationCount,
+                            statusTag: liveUpdateItems[2].statusTag,
+                            onTap: () => _navigateToSection(
+                                context, liveUpdateItems[2].title),
+                          ),
+                        ),
+                      // Remaining items: Academics and Time Table
+                      if (liveUpdateItems.length > 3) ...[
+                        const SizedBox(height: 20),
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            // Academics - same size as Fees (flex: 5)
+                            Flexible(
+                              flex: 5,
+                              child: LiveUpdateGridItem(
+                                title: liveUpdateItems[3].title,
+                                iconAsset: liveUpdateItems[3].iconAsset,
+                                notificationCount:
+                                    liveUpdateItems[3].notificationCount,
+                                statusTag: liveUpdateItems[3].statusTag,
+                                onTap: () => _navigateToSection(
+                                    context, liveUpdateItems[3].title),
+                              ),
+                            ),
+                            const SizedBox(width: 20),
+                            // Time Table - same size as Homework (flex: 4)
+                            if (liveUpdateItems.length > 4)
+                              Flexible(
+                                flex: 4,
+                                child: LiveUpdateGridItem(
+                                  title: liveUpdateItems[4].title,
+                                  iconAsset: liveUpdateItems[4].iconAsset,
+                                  notificationCount:
+                                      liveUpdateItems[4].notificationCount,
+                                  statusTag: liveUpdateItems[4].statusTag,
+                                  onTap: () => _navigateToSection(
+                                      context, liveUpdateItems[4].title),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ],
+                    ],
                   ),
                 ),
               ],
@@ -290,12 +366,34 @@ class _DashboardHomeScreenState extends ConsumerState<DashboardHomeScreen> {
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.center,
                         children: [
-                          AvatarUtils.buildGenderAvatarWithImageAsset(
-                            studentName: widget.selectedStudent['name']!,
-                            radius: 24,
-                            backgroundColor: theme.scaffoldBackgroundColor,
+                          GestureDetector(
+                            onTap: _navigateToCalendar,
+                            child: Container(
+                              width: 48,
+                              height: 48,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: isDarkMode
+                                      ? Colors.white.withValues(alpha: 0.2)
+                                      : Colors.black.withValues(alpha: 0.1),
+                                  width: 1.5,
+                                ),
+                              ),
+                              child: Center(
+                                child: SvgPicture.asset(
+                                  'assets/images/Calendar.svg',
+                                  width: 24,
+                                  height: 24,
+                                  colorFilter: ColorFilter.mode(
+                                    theme.colorScheme.onSurface,
+                                    BlendMode.srcIn,
+                                  ),
+                                ),
+                              ),
+                            ),
                           ),
-                          const SizedBox(width: 12),
+                          const SizedBox(width: 4),
                           Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             mainAxisAlignment: MainAxisAlignment.center,
@@ -308,10 +406,38 @@ class _DashboardHomeScreenState extends ConsumerState<DashboardHomeScreen> {
                                 ),
                               ),
                               const SizedBox(height: 2),
-                              Text(
-                                widget.selectedStudent['name']!,
-                                style: theme.textTheme.headlineSmall
-                                    ?.copyWith(fontWeight: FontWeight.bold),
+                              Row(
+                                children: [
+                                  Text(
+                                    widget.selectedStudent['name']!,
+                                    style: theme.textTheme.titleLarge?.copyWith(
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 20,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Container(
+                                    width: 28,
+                                    height: 28,
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      border: Border.all(
+                                        color: isDarkMode
+                                            ? Colors.white
+                                                .withValues(alpha: 0.2)
+                                            : Colors.black
+                                                .withValues(alpha: 0.1),
+                                        width: 1.5,
+                                      ),
+                                    ),
+                                    child: Icon(
+                                      Icons.keyboard_arrow_down_rounded,
+                                      size: 16,
+                                      color: theme.colorScheme.onSurface
+                                          .withValues(alpha: 0.6),
+                                    ),
+                                  ),
+                                ],
                               ),
                             ],
                           ),
@@ -319,16 +445,18 @@ class _DashboardHomeScreenState extends ConsumerState<DashboardHomeScreen> {
                       ),
                     ),
                     const Spacer(),
-                    IconButton(
-                      icon: Icon(Icons.calendar_month,
-                          size: 28, color: theme.colorScheme.onSurface),
-                      onPressed: _navigateToCalendar,
-                    ),
                     Stack(
                       children: [
                         IconButton(
-                          icon:
-                              const Icon(Icons.notifications_rounded, size: 28),
+                          icon: SvgPicture.asset(
+                            'assets/images/notification.svg',
+                            width: 28,
+                            height: 28,
+                            colorFilter: ColorFilter.mode(
+                              theme.colorScheme.onSurface,
+                              BlendMode.srcIn,
+                            ),
+                          ),
                           onPressed: () => Navigator.of(context).push(
                             MaterialPageRoute(
                                 builder: (context) =>
@@ -337,8 +465,8 @@ class _DashboardHomeScreenState extends ConsumerState<DashboardHomeScreen> {
                         ),
                         if (widget.unreadNotifications > 0)
                           Positioned(
-                            right: 14,
-                            top: 14,
+                            right: 12,
+                            top: 12,
                             child: Container(
                               width: 8,
                               height: 8,

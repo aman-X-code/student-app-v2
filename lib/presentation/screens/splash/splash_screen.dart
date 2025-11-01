@@ -20,16 +20,22 @@ class _SplashScreenState extends State<SplashScreen> {
   }
 
   void _configureSystemUI() {
-    // Ensure system UI matches the splash screen theme
+    // Ensure system UI matches the app navbar colors
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final navBarColor =
+        isDark ? const Color(0xFF1E1F21) : const Color(0xFFF0F3F8);
+    final iconBrightness = isDark ? Brightness.light : Brightness.dark;
+
     SystemChrome.setSystemUIOverlayStyle(
       SystemUiOverlayStyle(
         statusBarColor: Colors.transparent,
-        statusBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
-        systemNavigationBarColor:
-            isDark ? const Color(0xFF121212) : Colors.white,
-        systemNavigationBarIconBrightness:
-            isDark ? Brightness.light : Brightness.dark,
+        statusBarIconBrightness: iconBrightness,
+        statusBarBrightness: iconBrightness == Brightness.light
+            ? Brightness.dark
+            : Brightness.light,
+        systemNavigationBarColor: navBarColor,
+        systemNavigationBarIconBrightness: iconBrightness,
+        systemNavigationBarDividerColor: Colors.transparent,
       ),
     );
   }

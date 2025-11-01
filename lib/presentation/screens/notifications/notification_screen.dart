@@ -95,38 +95,41 @@ class _NotificationScreenState extends State<NotificationScreen> {
         elevation: 0,
         foregroundColor: theme.colorScheme.onSurface,
       ),
-      body: ListView(
-        physics: const ClampingScrollPhysics(),
-        padding: const EdgeInsets.all(20.0),
-        children: [
-          _buildSectionHeader('Today', context),
-          const SizedBox(height: 16),
-          ..._todayNotifications.map((notification) => Padding(
-                padding: const EdgeInsets.only(bottom: 12.0),
-                child: NotificationItem(
-                  category: notification.category,
-                  title: notification.title,
-                  subtitle: notification.subtitle,
-                  tagText: notification.tagText,
-                  tagColor: notification.tagColor,
-                  isRead: notification.isRead,
-                ),
-              )),
-          const SizedBox(height: 24),
-          _buildSectionHeader('Yesterday', context),
-          const SizedBox(height: 16),
-          ..._yesterdayNotifications.map((notification) => Padding(
-                padding: const EdgeInsets.only(bottom: 12.0),
-                child: NotificationItem(
-                  category: notification.category,
-                  title: notification.title,
-                  subtitle: notification.subtitle,
-                  tagText: notification.tagText,
-                  tagColor: notification.tagColor,
-                  isRead: notification.isRead,
-                ),
-              )),
-        ],
+      body: SafeArea(
+        bottom: true,
+        child: ListView(
+          physics: const ClampingScrollPhysics(),
+          padding: const EdgeInsets.all(20.0),
+          children: [
+            _buildSectionHeader('Today', context),
+            const SizedBox(height: 16),
+            ..._todayNotifications.map((notification) => Padding(
+                  padding: const EdgeInsets.only(bottom: 12.0),
+                  child: NotificationItem(
+                    category: notification.category,
+                    title: notification.title,
+                    subtitle: notification.subtitle,
+                    tagText: notification.tagText,
+                    tagColor: notification.tagColor,
+                    isRead: notification.isRead,
+                  ),
+                )),
+            const SizedBox(height: 24),
+            _buildSectionHeader('Yesterday', context),
+            const SizedBox(height: 16),
+            ..._yesterdayNotifications.map((notification) => Padding(
+                  padding: const EdgeInsets.only(bottom: 12.0),
+                  child: NotificationItem(
+                    category: notification.category,
+                    title: notification.title,
+                    subtitle: notification.subtitle,
+                    tagText: notification.tagText,
+                    tagColor: notification.tagColor,
+                    isRead: notification.isRead,
+                  ),
+                )),
+          ],
+        ),
       ),
     );
   }

@@ -2,9 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:student_app/presentation/screens/calendar/calendar_screen.dart';
 import 'package:student_app/presentation/screens/homework/homework_todo_screen.dart';
 import 'package:student_app/presentation/screens/notices/notice_board_screen.dart';
-import '../multimedia/multimedia_screen.dart';
+import '../multimedia/chat_detail_screen.dart';
 
-import '../../widgets/clean_search_bar.dart';
 import '../../widgets/clean_category_filter.dart';
 import '../../widgets/clean_feature_card.dart';
 
@@ -17,16 +16,22 @@ import '../../widgets/exams_results_card.dart';
 import '../support/support_screen.dart';
 
 class ExploreScreen extends StatefulWidget {
-  const ExploreScreen({super.key});
+  final VoidCallback? onVisible;
+
+  const ExploreScreen({super.key, this.onVisible});
 
   @override
   State<ExploreScreen> createState() => _ExploreScreenState();
 }
 
 class _ExploreScreenState extends State<ExploreScreen>
-    with AutomaticKeepAliveClientMixin {
+    with TickerProviderStateMixin, AutomaticKeepAliveClientMixin {
   final TextEditingController _searchController = TextEditingController();
   String _selectedCategory = 'All';
+  bool _isSearching = false;
+  late AnimationController _animationController;
+  final List<Animation<double>> _cardAnimations = [];
+  bool _hasPlayedInitialAnimation = false;
 
   @override
   bool get wantKeepAlive => true;
@@ -40,7 +45,44 @@ class _ExploreScreenState extends State<ExploreScreen>
   ];
 
   @override
+  void initState() {
+    super.initState();
+    _animationController = AnimationController(
+      duration: const Duration(milliseconds: 1200),
+      vsync: this,
+    );
+    _setupAnimations();
+  }
+
+  // Public method to trigger animation when tab becomes visible
+  void triggerAnimation() {
+    if (mounted && _hasPlayedInitialAnimation) {
+      _resetAnimations();
+    }
+  }
+
+  void _setupAnimations() {
+    _cardAnimations.clear();
+    for (int i = 0; i < 12; i++) {
+      final start = (i * 0.05).clamp(0.0, 0.6);
+      final end = (start + 0.4).clamp(0.0, 1.0);
+      _cardAnimations.add(
+        CurvedAnimation(
+          parent: _animationController,
+          curve: Interval(start, end, curve: Curves.easeOutCubic),
+        ),
+      );
+    }
+  }
+
+  void _resetAnimations() {
+    _animationController.reset();
+    _animationController.forward();
+  }
+
+  @override
   void dispose() {
+    _animationController.dispose();
     _searchController.dispose();
     super.dispose();
   }
@@ -56,7 +98,12 @@ class _ExploreScreenState extends State<ExploreScreen>
         screen = const FeesScreen();
         break;
       case 'Multimedia':
-        screen = const MultimediaScreen();
+        // Navigate directly to St. Theresa's College chat
+        screen = const ChatDetailScreen(
+          groupName: 'St. Theresa\'s College',
+          avatarUrl: 'assets/images/school_logo.png',
+          chatType: 'class',
+        );
         break;
       case 'Academics':
         screen = const ExamsResultsScreen();
@@ -110,6 +157,7 @@ class _ExploreScreenState extends State<ExploreScreen>
     setState(() {
       _selectedCategory = category;
     });
+    _resetAnimations();
   }
 
   List<Map<String, dynamic>> get _filteredItems {
@@ -244,9 +292,19 @@ class _ExploreScreenState extends State<ExploreScreen>
 
   @override
   Widget build(BuildContext context) {
-    super.build(context);
+    super.build(context); // Required for AutomaticKeepAliveClientMixin
     final theme = Theme.of(context);
     final filteredItems = _filteredItems;
+
+    // Only play animation on first build or when explicitly triggered
+    if (!_hasPlayedInitialAnimation) {
+      _hasPlayedInitialAnimation = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          _animationController.forward();
+        }
+      });
+    }
 
     return Scaffold(
       // --- FIX: Changed color to use the main theme background ---
@@ -262,28 +320,88 @@ class _ExploreScreenState extends State<ExploreScreen>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      'Explore',
-                      style: theme.textTheme.headlineLarge?.copyWith(
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: -0.5,
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        if (!_isSearching) ...[
+                          Text(
+                            'Explore',
+                            style: theme.textTheme.headlineLarge?.copyWith(
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: -0.5,
+                            ),
+                          ),
+                          IconButton(
+                            icon: const Icon(Icons.search, size: 28),
+                            onPressed: () {
+                              setState(() {
+                                _isSearching = true;
+                              });
+                            },
+                          ),
+                        ] else
+                          Expanded(
+                            child: Container(
+                              height: 48,
+                              decoration: BoxDecoration(
+                                color: theme.brightness == Brightness.dark
+                                    ? const Color(0xFF2A2A2A)
+                                    : Colors.grey.shade200,
+                                borderRadius: BorderRadius.circular(30),
+                              ),
+                              child: Row(
+                                children: [
+                                  IconButton(
+                                    icon: const Icon(Icons.arrow_back),
+                                    onPressed: () {
+                                      setState(() {
+                                        _isSearching = false;
+                                        _searchController.clear();
+                                      });
+                                    },
+                                  ),
+                                  Expanded(
+                                    child: TextField(
+                                      controller: _searchController,
+                                      autofocus: true,
+                                      cursorColor: Colors.grey.shade400,
+                                      onChanged: _onSearchChanged,
+                                      decoration: InputDecoration(
+                                        hintText: 'Search features...',
+                                        hintStyle: TextStyle(
+                                          color: theme.colorScheme.onSurface
+                                              .withValues(alpha: 0.5),
+                                          fontSize: 17,
+                                        ),
+                                        border: InputBorder.none,
+                                        enabledBorder: InputBorder.none,
+                                        focusedBorder: InputBorder.none,
+                                        contentPadding: EdgeInsets.zero,
+                                        isDense: true,
+                                        filled: false,
+                                      ),
+                                      style: const TextStyle(fontSize: 17),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 12),
+                                ],
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                    if (!_isSearching) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        'Discover all the amazing features',
+                        style: theme.textTheme.bodyLarge?.copyWith(
+                          color: theme.colorScheme.onSurface
+                              .withValues(alpha: 0.7),
+                          fontWeight: FontWeight.w400,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      'Discover all the amazing features',
-                      style: theme.textTheme.bodyLarge?.copyWith(
-                        color:
-                            theme.colorScheme.onSurface.withValues(alpha: 0.7),
-                        fontWeight: FontWeight.w400,
-                      ),
-                    ),
-                    const SizedBox(height: 32),
-                    CleanSearchBar(
-                      controller: _searchController,
-                      onChanged: _onSearchChanged,
-                      hintText: 'Search features...',
-                    ),
+                      const SizedBox(height: 4),
+                    ],
                   ],
                 ),
               ),
@@ -311,7 +429,28 @@ class _ExploreScreenState extends State<ExploreScreen>
                   (context, index) {
                     if (index >= filteredItems.length) return null;
                     final item = filteredItems[index];
-                    return RepaintBoundary(
+                    final animation = index < _cardAnimations.length
+                        ? _cardAnimations[index]
+                        : _cardAnimations.last;
+
+                    return AnimatedBuilder(
+                      animation: animation,
+                      builder: (context, child) {
+                        final slideValue =
+                            Curves.easeOutCubic.transform(animation.value);
+                        final scaleValue = 0.8 + (0.2 * slideValue);
+
+                        return Transform.translate(
+                          offset: Offset(0, 50 * (1 - slideValue)),
+                          child: Transform.scale(
+                            scale: scaleValue,
+                            child: Opacity(
+                              opacity: animation.value,
+                              child: child,
+                            ),
+                          ),
+                        );
+                      },
                       child: CleanFeatureCard(
                         title: item['title'],
                         subtitle: item['subtitle'],

@@ -136,6 +136,7 @@ class _HomeworkTodoScreenState extends ConsumerState<HomeworkTodoScreen> {
         ],
       ),
       body: SafeArea(
+        bottom: true,
         child: Column(
           children: [
             if (widget.filterBySubject != null)

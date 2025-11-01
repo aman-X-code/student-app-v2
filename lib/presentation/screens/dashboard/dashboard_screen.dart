@@ -1,6 +1,5 @@
 // lib/presentation/screens/dashboard/dashboard_screen.dart
 
-import 'package:confetti/confetti.dart';
 import 'package:flutter/material.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -10,9 +9,7 @@ import 'package:student_app/presentation/screens/dashboard/profile_screen.dart';
 import 'package:student_app/presentation/screens/explore/explore_screen.dart';
 
 class DashboardScreen extends StatefulWidget {
-  final bool playConfettiOnStart;
-
-  const DashboardScreen({super.key, this.playConfettiOnStart = false});
+  const DashboardScreen({super.key});
 
   @override
   State<DashboardScreen> createState() => _DashboardScreenState();
@@ -20,8 +17,8 @@ class DashboardScreen extends StatefulWidget {
 
 class _DashboardScreenState extends State<DashboardScreen> {
   final PageController _pageController = PageController();
-  late ConfettiController _confettiController;
   int _currentIndex = 0;
+  final GlobalKey _exploreKey = GlobalKey();
 
   Map<String, String> _selectedStudent = {
     'name': 'Pratibha',
@@ -53,17 +50,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
   void initState() {
     super.initState();
     _loadSelectedStudent();
-
-    _confettiController =
-        ConfettiController(duration: const Duration(seconds: 2));
-
-    if (widget.playConfettiOnStart) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _confettiController.play();
-      });
-    } else {
-      _checkAndShowConfetti();
-    }
     _updateNotificationCount();
     _requestStoragePermissionOnStartup();
   }
@@ -98,29 +84,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
     }
   }
 
-  Future<void> _checkAndShowConfetti() async {
-    final prefs = await SharedPreferences.getInstance();
-    final bool shouldShow = prefs.getBool('showConfetti') ?? false;
-
-    if (shouldShow) {
-      if (mounted) {
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) _confettiController.play();
-        });
-      }
-      await prefs.setBool('showConfetti', false);
-    }
-  }
-
   void _updateNotificationCount() {
     setState(() => _unreadNotifications = 6);
   }
 
   Future<void> _switchAccount(Map<String, String> student) async {
     if (_selectedStudent == student) return;
-    if (_confettiController.state == ConfettiControllerState.playing) {
-      _confettiController.stop();
-    }
     if (!mounted) return;
     setState(() => _selectedStudent = student);
     await Future.delayed(const Duration(milliseconds: 50));
@@ -139,7 +108,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
   @override
   void dispose() {
     _pageController.dispose();
-    _confettiController.dispose();
     super.dispose();
   }
 
@@ -163,7 +131,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
             labelTextStyle: WidgetStateProperty.resolveWith((states) {
               if (states.contains(WidgetState.selected)) {
                 return TextStyle(
-                    color: iconAndTextColor, fontWeight: FontWeight.bold);
+                    color: Colors.blue.withValues(alpha: 0.8),
+                    fontWeight: FontWeight.bold);
               }
               return TextStyle(color: iconAndTextColor.withValues(alpha: 0.7));
             }),
@@ -184,23 +153,45 @@ class _DashboardScreenState extends State<DashboardScreen> {
           },
           indicatorColor: Colors.blue.withValues(alpha: 0.15),
           indicatorShape: const StadiumBorder(),
-          backgroundColor: theme.scaffoldBackgroundColor,
+          backgroundColor: theme.brightness == Brightness.dark
+              ? const Color(0xFF1E1F21)
+              : const Color(0xFFF0F3F8),
           height: 70,
           labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-          destinations: const [
+          destinations: [
             NavigationDestination(
-              icon: Icon(Icons.home_outlined),
-              selectedIcon: Icon(Icons.home),
+              icon: ColorFiltered(
+                colorFilter: ColorFilter.mode(
+                  iconAndTextColor.withValues(alpha: 0.7),
+                  BlendMode.srcIn,
+                ),
+                child: Image.asset(
+                  'assets/icons/home_outlined.png',
+                  width: 24,
+                  height: 24,
+                ),
+              ),
+              selectedIcon: ColorFiltered(
+                colorFilter: ColorFilter.mode(
+                  iconAndTextColor,
+                  BlendMode.srcIn,
+                ),
+                child: Image.asset(
+                  'assets/icons/home_filled.png',
+                  width: 24,
+                  height: 24,
+                ),
+              ),
               label: 'Home',
             ),
-            NavigationDestination(
+            const NavigationDestination(
               icon: Icon(Icons.explore_outlined),
               selectedIcon: Icon(Icons.explore),
               label: 'Explore',
             ),
-            NavigationDestination(
-              icon: Icon(Icons.person_outline),
-              selectedIcon: Icon(Icons.person),
+            const NavigationDestination(
+              icon: Icon(Icons.person_outline_rounded),
+              selectedIcon: Icon(Icons.person_rounded),
               label: 'Profile',
             ),
           ],
@@ -213,6 +204,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
             physics: const ClampingScrollPhysics(),
             onPageChanged: (index) {
               setState(() => _currentIndex = index);
+              // Trigger animation when navigating to Explore tab
+              if (index == 1 && _exploreKey.currentState != null) {
+                (_exploreKey.currentState as dynamic).triggerAnimation();
+              }
             },
             children: [
               DashboardHomeScreen(
@@ -221,7 +216,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 onSwitchAccount: _switchAccount,
                 unreadNotifications: _unreadNotifications,
               ),
-              const ExploreScreen(),
+              ExploreScreen(key: _exploreKey),
               ProfileScreen(
                 selectedStudent: _selectedStudent,
                 students: _students,
@@ -229,25 +224,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
               ),
             ],
           ),
-          if (_currentIndex == 0)
-            Align(
-              alignment: Alignment.topCenter,
-              child: ConfettiWidget(
-                confettiController: _confettiController,
-                blastDirectionality: BlastDirectionality.explosive,
-                shouldLoop: false,
-                colors: const [
-                  Colors.red,
-                  Colors.blue,
-                  Colors.green,
-                  Colors.yellow,
-                  Colors.orange,
-                  Colors.purple,
-                ],
-                numberOfParticles: 30,
-                gravity: 0.2,
-              ),
-            ),
         ],
       ),
     );

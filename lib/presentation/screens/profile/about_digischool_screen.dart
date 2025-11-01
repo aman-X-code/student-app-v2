@@ -1,8 +1,5 @@
 import 'package:flutter/material.dart';
-// Removed services import - no longer needed
 import 'package:url_launcher/url_launcher.dart';
-// Removed package_info_plus import - no longer needed
-import '../../../core/utils/system_ui_helper.dart';
 import '../../../core/theme/profile_theme_constants.dart';
 // Removed loading and error widgets imports - no longer needed
 
@@ -49,12 +46,7 @@ class _AboutDigiSchoolScreenState extends State<AboutDigiSchoolScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    // Update system UI to match theme
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      SystemUIHelper.updateSystemUI(
-        navigationBarColor: theme.scaffoldBackgroundColor,
-      );
-    });
+    // System UI is now configured globally in main.dart
 
     return Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
@@ -74,8 +66,11 @@ class _AboutDigiSchoolScreenState extends State<AboutDigiSchoolScreen> {
           onPressed: () => Navigator.of(context).pop(),
         ),
       ),
-      body: RepaintBoundary(
-        child: _buildBody(),
+      body: SafeArea(
+        bottom: true,
+        child: RepaintBoundary(
+          child: _buildBody(),
+        ),
       ),
     );
   }

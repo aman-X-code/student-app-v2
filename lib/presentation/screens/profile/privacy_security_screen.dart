@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/profile_provider.dart';
-// Removed unused import
-import '../../../core/utils/system_ui_helper.dart';
 import '../../../core/theme/profile_theme_constants.dart';
 import '../../widgets/profile/profile_loading_widgets.dart';
 import '../../widgets/profile/profile_error_widgets.dart';
@@ -16,12 +14,7 @@ class PrivacySecurityScreen extends ConsumerWidget {
     final privacyState = ref.watch(privacySettingsProvider);
     final privacyNotifier = ref.read(privacySettingsProvider.notifier);
 
-    // Update system UI to match theme
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      SystemUIHelper.updateSystemUI(
-        navigationBarColor: theme.scaffoldBackgroundColor,
-      );
-    });
+    // System UI is now configured globally in main.dart
 
     return Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
@@ -41,7 +34,10 @@ class PrivacySecurityScreen extends ConsumerWidget {
           onPressed: () => Navigator.of(context).pop(),
         ),
       ),
-      body: _buildBody(context, privacyState, privacyNotifier),
+      body: SafeArea(
+        bottom: true,
+        child: _buildBody(context, privacyState, privacyNotifier),
+      ),
     );
   }
 

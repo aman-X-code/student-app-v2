@@ -95,7 +95,7 @@ class HomeworkSubjectsScreen extends StatelessWidget {
         title: const Text('Homework'),
       ),
       body: SafeArea(
-        // --- THIS IS THE FIX ---
+        bottom: true,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

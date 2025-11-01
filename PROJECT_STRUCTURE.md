@@ -5,6 +5,10 @@ This document provides a detailed explanation of the Student App's architecture,
 ## 📋 Recent Updates & Features
 
 ### ✅ Completed Features
+- **Premium Notice Detail Modal**: Replaced navigation-based notice detail screen with glassmorphic modal popup featuring animated mesh gradients (3 orbs with AnimatedBuilder), shimmer border effects (ShimmerBorderPainter with dual shimmer lines), staggered content animations, and dramatic slide-up entrance (550ms with custom cubic curves)
+- **SVG Icon Integration**: Upgraded notification bell and calendar icons from PNG/Material icons to SVG format using flutter_svg with ColorFilter.mode for theme-aware rendering, positioned notification dot at coordinates (12, 12) for better alignment with new bell design
+- **Student ID Card Branding**: Added DiGiSchool logo (20x20), text with typography hierarchy using RichText and TextSpan (DiGi bold FontWeight.w700, School lighter FontWeight.w400), and cyan accent dot (4x4 Container) with 5px top padding for bottom alignment, all with theme-aware colors (95% opacity for DiGi, 80% opacity for School in light mode)
+- **Code Cleanup & Optimization**: Removed deprecated notice_detail_screen.dart file, cleaned up unused routes from app_router.dart, eliminated unnecessary imports, and optimized animation performance across notice board and modal components
 - **WhatsApp-Style Chat Features**: Complete implementation of modern chat functionality with date separators, message selection, and copy functionality
 - **Date Separators in Chat**: Added "Today", "Yesterday", and specific date separators in multimedia chat screens with custom styling
 - **Message Selection System**: Long-press to select messages with visual feedback and multi-selection support (up to 2 messages for copy)
@@ -33,8 +37,35 @@ This document provides a detailed explanation of the Student App's architecture,
 - **Custom Icons Integration**: Replaced generic icons with custom generated icons in notices/announcements section
 - **Enhanced AnnouncementCard**: Implemented larger icons (48x48) with clean underline category styling and bright colors
 - **App Startup Crash Fix**: Resolved dependOnInheritedWidgetOfExactType error by removing early MediaQuery/Theme access
+- **Code Cleanup**: Removed deprecated notice_detail_screen.dart file and unused routes (noticeDetail constant and case handler) from app_router.dart to reduce app size and eliminate dead code
 
 ### 🔧 Latest Implementations
+- **Premium Notice Detail Modal** (`lib/presentation/widgets/notice_detail_modal.dart`):
+  - Glassmorphism effects with BackdropFilter and blur
+  - Animated mesh gradient background with 3 orbs using AnimatedBuilder
+  - ShimmerBorderPainter custom painter for animated border effects (dual shimmer lines traveling from top-left to bottom-right)
+  - Dramatic slide-up entrance animation (550ms duration with Curves.easeOutCubic)
+  - Staggered content animations with sequential delays
+  - Interactive button with press feedback and proper BuildContext handling
+  - Theme-aware colors and proper contrast ratios
+- **SVG Icon System** (`lib/presentation/screens/dashboard/home_screen.dart`):
+  - Implemented flutter_svg package for scalable vector graphics
+  - ColorFilter.mode for theme-aware icon rendering
+  - Notification bell icon (assets/images/notification.svg) with dot positioned at (12, 12)
+  - Calendar icon (assets/images/Calendar.svg) with consistent styling
+  - Proper error handling and fallback support
+- **Student ID Card Enhancement** (`lib/presentation/widgets/student_id_card.dart`):
+  - DiGiSchool logo integration (20x20 size from assets/images/DiGiSchool_logo.png)
+  - RichText with TextSpan for typography hierarchy
+  - "DiGi" text: FontWeight.w700 (bold), 95% opacity in light mode
+  - "School" text: FontWeight.w400 (lighter), 80% opacity in light mode
+  - Cyan accent dot: 4x4 Container with 5px top padding for bottom alignment
+  - Theme-aware color system with proper contrast
+- **Route Cleanup** (`lib/core/router/app_router.dart`):
+  - Removed deprecated noticeDetail route constant
+  - Cleaned up unused case handler in onGenerateRoute
+  - Updated notice_board_screen.dart to use modal popup instead of navigation
+  - Eliminated dead code and reduced app size
 - **WhatsApp-Style Chat System**: Complete overhaul of multimedia chat functionality with modern UX patterns
 - **Date Separator Widget**: New `ChatDateSeparator` widget with custom styling (0xFF13181C background, 0xFF91969A text)
 - **Message Selection Enhancement**: Custom long-press duration (300ms) for faster, more responsive message selection
@@ -46,11 +77,7 @@ This document provides a detailed explanation of the Student App's architecture,
 - **Custom Icons Integration**: Added iconAsset field to Announcement model and mapped categories to custom icons (academics.png, sports.png, general.png)
 - **Enhanced AnnouncementCard**: Implemented larger icons (48x48 container with 4px padding), clean underline category styling with bright colors
 - **App Startup Crash Fix**: Removed problematic MediaQuery and Theme access during widget initialization in main.dart and splash screen
-- **Color System Enhancement**: Added bright vibrant colors for category underlines - Indigo (#4F46E5), Emerald Green (#10B981), Purple (#8B5CF6), Blue (#3B82F6)
-- **Integration Test Fix**: Commented out integration_test dependency to prevent release build issues
-- **Scroll Physics Fixes**: Implemented `ClampingScrollPhysics` to prevent infinite scrolling on home, explore, profile, and all other scrollable screens
-- **Profile Image Fallback System**: Added consistent placeholder avatar display across home screen, profile screen, and account switching
-- **Skeleton Loader Disconnection**: Replaced `GifGateRoute` with `MaterialPageRoute` for immediate navigation across all screens
+- **Color System Enhancement**: Added bright vibrant colors for category underlinute` for immediate navigation across all screens
 - **Navigation Optimization**: Removed skeleton builder parameters while preserving skeleton components for future use
 - **Google Logo Update**: Replaced text-based Google "G" with actual image asset (`assets/images/G.png`)
 - **Profile Management Screens**: Personal Details, Notification Settings, Privacy & Security, About DigiSchool
@@ -335,6 +362,7 @@ newstd3/
 │           ├── message_context_menu.dart
 │           ├── multimedia_card.dart
 │           ├── multimedia_item.dart
+│           ├── notice_detail_modal.dart
 │           ├── notification_item.dart
 │           ├── optimized_list_item.dart
 │           ├── paid_tag.dart
@@ -622,6 +650,155 @@ The announcement/notice system has been enhanced with custom generated icons and
 - **Improved Hierarchy**: Better visual separation between content and categories
 - **Enhanced Readability**: Bright colors ensure category visibility in both light and dark themes
 - **Clean Layout**: Removed bulky capsule designs in favor of elegant underline styling
+
+## 📢 Premium Notice Detail Modal System
+
+### Notice Board with Modal Popup
+
+The notice board system has been completely redesigned with a premium modal popup experience, replacing the traditional navigation-based detail screen:
+
+#### Key Features:
+- **Premium Modal Popup**: Glassmorphic modal with dramatic slide-up entrance animation
+- **Animated Mesh Gradient**: Dynamic background with 3 animated orbs creating a premium feel
+- **Shimmer Border Effects**: Custom painter with dual shimmer lines traveling from top-left to bottom-right
+- **Staggered Content Animations**: Sequential content reveal with smooth timing
+- **Interactive Button Feedback**: Press animations and proper BuildContext handling
+- **Theme-Aware Design**: Automatic adaptation to light and dark modes with proper contrast
+
+#### Technical Implementation:
+
+**Notice Detail Modal** (`lib/presentation/widgets/notice_detail_modal.dart`):
+- **Glassmorphism Effects**: 
+  - BackdropFilter with ImageFilter.blur for frosted glass effect
+  - Semi-transparent background with theme-aware colors
+  - Proper layering for depth perception
+- **Animated Mesh Gradient**:
+  - 3 gradient orbs with AnimatedBuilder for continuous animation
+  - Positioned at strategic coordinates for visual balance
+  - Smooth color transitions with theme-aware gradient colors
+- **ShimmerBorderPainter**:
+  - Custom painter extending CustomPainter
+  - Dual shimmer lines with independent animation progress
+  - Gradient shimmer effect from top-left to bottom-right
+  - Configurable shimmer width and colors
+- **Entrance Animation**:
+  - 550ms duration with Curves.easeOutCubic for smooth deceleration
+  - Slide-up from bottom with opacity fade-in
+  - Staggered content animations with 50-150ms delays
+- **Interactive Elements**:
+  - Button press feedback with scale animation
+  - Proper BuildContext handling to avoid disposed context errors
+  - Theme-aware button colors and text styles
+
+**Notice Board Screen** (`lib/presentation/screens/notices/notice_board_screen.dart`):
+- **Modal Integration**: 
+  - Replaced navigation-based detail screen with showModalBottomSheet
+  - Smooth modal presentation with proper barrier configuration
+  - Automatic cleanup and state management
+- **Performance Optimization**:
+  - Efficient modal rendering with minimal rebuilds
+  - Proper disposal of animation controllers
+  - Memory-efficient gradient calculations
+
+#### Code Cleanup:
+- **Removed Files**: Deleted deprecated `notice_detail_screen.dart` file
+- **Route Cleanup**: Removed `noticeDetail` route constant and case handler from `app_router.dart`
+- **Import Optimization**: Cleaned up unnecessary imports from notice board screen
+- **Animation Performance**: Optimized animation timing and curves for smooth 60fps+ performance
+
+#### Visual Design:
+- **Premium Aesthetics**: High-end glassmorphic design with animated gradients
+- **Smooth Animations**: 550ms entrance with custom cubic curves for professional feel
+- **Theme Integration**: Seamless adaptation to light/dark modes with proper contrast ratios
+- **Interactive Feedback**: Immediate visual response to user interactions
+- **Content Hierarchy**: Clear typography hierarchy with proper spacing and alignment
+
+## 🎨 SVG Icon System & Home Screen Enhancements
+
+### SVG Icon Integration
+
+The home screen notification and calendar icons have been upgraded from PNG/Material icons to SVG format for better scalability and theme support:
+
+#### Key Features:
+- **Scalable Vector Graphics**: SVG icons maintain perfect quality at any size
+- **Theme-Aware Rendering**: Automatic color adaptation for light and dark modes
+- **Optimized Performance**: Efficient rendering with flutter_svg package
+- **Consistent Styling**: Unified icon appearance across the application
+
+#### Technical Implementation:
+
+**Home Screen** (`lib/presentation/screens/dashboard/home_screen.dart`):
+- **flutter_svg Integration**:
+  - Imported flutter_svg package for SVG rendering
+  - Replaced Image.asset with SvgPicture.asset for icon loading
+  - Added ColorFilter.mode for theme-aware icon coloring
+- **Notification Bell Icon**:
+  - Asset path: `assets/images/notification.svg`
+  - Size: 24x24 pixels
+  - Theme-aware color using `Theme.of(context).colorScheme.onSurface`
+  - Notification dot positioned at coordinates (12, 12) for better alignment
+- **Calendar Icon**:
+  - Asset path: `assets/images/Calendar.svg`
+  - Size: 24x24 pixels
+  - Consistent theme-aware coloring
+  - Proper error handling and fallback support
+- **Error Handling**:
+  - Graceful fallback if SVG files are missing
+  - Console warnings for debugging
+  - No app crashes from missing assets
+
+#### Benefits:
+- **Scalability**: Icons remain crisp on high-DPI displays and different screen sizes
+- **Theme Support**: Automatic color adaptation without multiple asset versions
+- **File Size**: Smaller file sizes compared to multiple PNG resolutions
+- **Maintainability**: Single SVG file instead of multiple PNG densities (mdpi, hdpi, xhdpi, etc.)
+
+## 🎨 Student ID Card Branding Enhancement
+
+### DiGiSchool Branding Integration
+
+The student ID card has been enhanced with comprehensive DiGiSchool branding, including logo, text with typography hierarchy, and accent elements:
+
+#### Key Features:
+- **DiGiSchool Logo**: 20x20 pixel logo for brand recognition
+- **Typography Hierarchy**: Bold "DiGi" with lighter "School" for visual interest
+- **Cyan Accent Dot**: Small decorative element for brand consistency
+- **Theme-Aware Colors**: Automatic opacity adjustments for light and dark modes
+
+#### Technical Implementation:
+
+**Student ID Card** (`lib/presentation/widgets/student_id_card.dart`):
+- **Logo Integration**:
+  - Asset path: `assets/images/DiGiSchool_logo.png`
+  - Size: 20x20 pixels
+  - Positioned in header row with proper spacing
+  - Error handling for missing logo asset
+- **Typography System**:
+  - RichText widget with TextSpan for mixed font weights
+  - "DiGi" text: FontWeight.w700 (bold), 95% opacity in light mode
+  - "School" text: FontWeight.w400 (regular), 80% opacity in light mode
+  - Font size: 16px for both parts
+  - Consistent Quicksand font family
+- **Cyan Accent Dot**:
+  - Container widget with 4x4 pixel dimensions
+  - Cyan color (#00BCD4) for brand accent
+  - Positioned with 5px top padding for bottom alignment with text
+  - Circular shape with BorderRadius.circular(2)
+- **Theme-Aware Colors**:
+  - Light mode: Black text with 95%/80% opacity for hierarchy
+  - Dark mode: White text with adjusted opacity for readability
+  - Automatic adaptation using Theme.of(context).brightness
+- **Layout Structure**:
+  - Row widget containing logo, text, and accent dot
+  - SizedBox spacing (8px between logo and text, 4px between text and dot)
+  - Proper alignment for visual balance
+
+#### Visual Design:
+- **Brand Recognition**: Clear DiGiSchool branding on every student ID card
+- **Typography Hierarchy**: Bold/regular weight contrast creates visual interest
+- **Subtle Accent**: Cyan dot adds color without overwhelming the design
+- **Professional Appearance**: Clean, modern branding that enhances credibility
+- **Theme Integration**: Seamless adaptation to light and dark modes
 
 ## 🎨 Enhanced Authentication System
 
@@ -1112,7 +1289,6 @@ class LiveUpdateItem {
 /create-ticket → CreateTicketScreen
 /ticket-detail → TicketDetailScreen
 /notice-board → NoticeBoardScreen
-/notice-detail → NoticeDetailScreen
 /calendar → CalendarScreen
 /timetable → TimetableScreen
 /attendance → AttendanceScreen

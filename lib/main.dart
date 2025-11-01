@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'core/theme/app_theme.dart';
 import 'core/router/app_router.dart';
@@ -37,14 +38,52 @@ class HighPerformanceScrollBehavior extends MaterialScrollBehavior {
       };
 }
 
-void main() {
+void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   PerformanceUtils.configureImageCache();
   SystemChrome.setEnabledSystemUIMode(
     SystemUiMode.edgeToEdge,
     overlays: [SystemUiOverlay.top, SystemUiOverlay.bottom],
   );
+
+  // Set initial system UI colors based on saved theme preference
+  await _setInitialSystemUI();
+
   runApp(const ProviderScope(child: StudentApp()));
+}
+
+Future<void> _setInitialSystemUI() async {
+  // Load the saved theme mode
+  final prefs = await SharedPreferences.getInstance();
+  final themeIndex = prefs.getInt('theme_mode');
+
+  ThemeMode themeMode = ThemeMode.system;
+  if (themeIndex != null && themeIndex < ThemeMode.values.length) {
+    themeMode = ThemeMode.values[themeIndex];
+  }
+
+  // Determine if dark mode based on theme mode and system setting
+  final platformBrightness =
+      WidgetsBinding.instance.platformDispatcher.platformBrightness;
+  final isDark = themeMode == ThemeMode.dark ||
+      (themeMode == ThemeMode.system && platformBrightness == Brightness.dark);
+
+  final navBarColor =
+      isDark ? const Color(0xFF1E1F21) : const Color(0xFFF0F3F8);
+  final iconBrightness = isDark ? Brightness.light : Brightness.dark;
+
+  SystemChrome.setSystemUIOverlayStyle(
+    SystemUiOverlayStyle(
+      statusBarColor: Colors.transparent,
+      statusBarIconBrightness: iconBrightness,
+      statusBarBrightness: iconBrightness == Brightness.light
+          ? Brightness.dark
+          : Brightness.light,
+      systemNavigationBarColor: navBarColor,
+      systemNavigationBarIconBrightness: iconBrightness,
+      systemNavigationBarDividerColor: Colors.transparent,
+    ),
+  );
 }
 
 class StudentApp extends ConsumerWidget {
@@ -80,8 +119,8 @@ class StudentApp extends ConsumerWidget {
         (themeMode == ThemeMode.system &&
             MediaQuery.platformBrightnessOf(context) == Brightness.dark);
 
-    final backgroundColor =
-        isDark ? AppTheme.darkBackground : AppTheme.lightBackground;
+    final navBarColor =
+        isDark ? const Color(0xFF1E1F21) : const Color(0xFFF0F3F8);
     final iconBrightness = isDark ? Brightness.light : Brightness.dark;
 
     SystemChrome.setSystemUIOverlayStyle(
@@ -91,7 +130,7 @@ class StudentApp extends ConsumerWidget {
         statusBarBrightness: iconBrightness == Brightness.light
             ? Brightness.dark
             : Brightness.light,
-        systemNavigationBarColor: backgroundColor,
+        systemNavigationBarColor: navBarColor,
         systemNavigationBarIconBrightness: iconBrightness,
         systemNavigationBarDividerColor: Colors.transparent,
       ),

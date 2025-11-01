@@ -369,36 +369,72 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
     return Scaffold(
       backgroundColor: chatBackgroundColor,
       appBar: AppBar(
-        backgroundColor:
-            theme.appBarTheme.backgroundColor ?? theme.colorScheme.surface,
+        backgroundColor: isDarkMode ? const Color(0xFF141414) : Colors.white,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
-        leading: _isSearching
-            ? IconButton(
-                icon: const Icon(Icons.arrow_back),
-                onPressed: _toggleSearch,
-              )
-            : null,
+        scrolledUnderElevation: 0,
+        automaticallyImplyLeading: !_isSearching,
+        titleSpacing: _isSearching ? 0 : -8,
         title: _isSearching
-            ? TextField(
-                controller: _searchController,
-                autofocus: true,
-                decoration: const InputDecoration(
-                  hintText: 'Search...',
-                  border: InputBorder.none,
-                  contentPadding: EdgeInsets.zero,
+            ? Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                child: Container(
+                  height: 48,
+                  decoration: BoxDecoration(
+                    color: isDarkMode
+                        ? const Color(0xFF2A2A2A)
+                        : Colors.grey.shade200,
+                    borderRadius: BorderRadius.circular(30),
+                  ),
+                  child: Row(
+                    children: [
+                      IconButton(
+                        icon: const Icon(Icons.arrow_back),
+                        onPressed: _toggleSearch,
+                        padding: const EdgeInsets.all(8),
+                      ),
+                      Expanded(
+                        child: TextField(
+                          controller: _searchController,
+                          autofocus: true,
+                          cursorColor: Colors.grey.shade400,
+                          decoration: InputDecoration(
+                            hintText: 'Search...',
+                            hintStyle: TextStyle(
+                              color: theme.colorScheme.onSurface
+                                  .withValues(alpha: 0.5),
+                              fontSize: 17,
+                            ),
+                            border: InputBorder.none,
+                            enabledBorder: InputBorder.none,
+                            focusedBorder: InputBorder.none,
+                            contentPadding: EdgeInsets.zero,
+                            isDense: true,
+                            filled: false,
+                          ),
+                          style: const TextStyle(fontSize: 17),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                    ],
+                  ),
                 ),
-                style: const TextStyle(fontSize: 18),
               )
             : Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  CircleAvatar(
-                    radius: 20,
-                    backgroundImage:
-                        CachedNetworkImageProvider(widget.avatarUrl),
-                  ),
-                  const SizedBox(width: 12),
+                  widget.avatarUrl.startsWith('http')
+                      ? CachedNetworkImage(
+                          imageUrl: widget.avatarUrl,
+                          width: 40,
+                          height: 40,
+                        )
+                      : Image.asset(
+                          widget.avatarUrl,
+                          width: 40,
+                          height: 40,
+                        ),
+                  const SizedBox(width: 6),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -421,14 +457,51 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
                             ),
                           )
                         else ...[
-                          Text(widget.groupName,
-                              style: const TextStyle(
-                                  fontSize: 18, fontWeight: FontWeight.w600)),
-                          Text('25 members',
-                              style: TextStyle(
+                          Row(
+                            children: [
+                              Text(widget.groupName,
+                                  style: const TextStyle(
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.w600)),
+                              const SizedBox(width: 4),
+                              Icon(
+                                Icons.verified,
+                                size: 18,
+                                color: Colors.blue.shade400,
+                              ),
+                            ],
+                          ),
+                          Row(
+                            children: [
+                              Text(
+                                'Class X ',
+                                style: TextStyle(
                                   fontSize: 13,
                                   color: theme.colorScheme.onSurface
-                                      .withValues(alpha: 0.7))),
+                                      .withValues(alpha: 0.7),
+                                ),
+                              ),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 5, vertical: 1),
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: theme.colorScheme.primary,
+                                    width: 1.5,
+                                  ),
+                                ),
+                                child: Text(
+                                  'A',
+                                  style: TextStyle(
+                                    color: theme.colorScheme.primary,
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
                         ],
                       ],
                     ),
@@ -466,234 +539,177 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
                   tooltip: 'Search chat',
                 ),
                 PopupMenuButton<String>(
+                  offset: const Offset(0, 50),
                   onSelected: (value) {
                     if (value == 'media') _showMediaViewer();
                     if (value == 'copy') _copySelectedMessages();
+                  },
+                  onCanceled: () {
+                    // Menu dismissed
                   },
                   itemBuilder: (context) => [
                     if (_hasMessageSelected)
                       PopupMenuItem(
                         value: 'copy',
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                Icon(Icons.copy, color: Colors.grey[600]),
-                                const SizedBox(width: 12),
-                                Text(_selectedMessageIds.length <= 2
-                                    ? (_selectedMessageIds.length == 1
-                                        ? 'Copy Message'
-                                        : 'Copy ${_selectedMessageIds.length} Messages')
-                                    : 'Copy 2 Messages'),
-                              ],
-                            ),
-                            if (_selectedMessageIds.length > 2) ...[
-                              const SizedBox(height: 4),
-                              Text(
-                                'Only 2 messages can be copied at once',
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  color: Colors.grey[400],
-                                  fontStyle: FontStyle.italic,
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
+                        child: Text(_selectedMessageIds.length <= 2
+                            ? (_selectedMessageIds.length == 1
+                                ? 'Copy Message'
+                                : 'Copy ${_selectedMessageIds.length} Messages')
+                            : 'Copy 2 Messages'),
                       )
-                    else ...[
+                    else
                       const PopupMenuItem(
-                          value: 'media', child: Text('View Media')),
-                      const PopupMenuItem(
-                          value: 'info', child: Text('Group Info')),
-                    ],
+                        value: 'media',
+                        child: Text('View Media'),
+                      ),
                   ],
+                  child: const Icon(Icons.more_vert),
                 ),
               ],
       ),
-      body: Stack(
-        children: [
-          // Simple background color without image
-          Container(
-            color: chatBackgroundColor,
-          ),
-          Column(
-            children: [
-              Expanded(
-                child: Stack(
-                  children: [
-                    showNoResults
-                        ? Center(
-                            child: Text(
-                              'No messages found',
-                              style: TextStyle(
-                                  color: theme.colorScheme.onSurface
-                                      .withValues(alpha: 0.6)),
-                            ),
-                          )
-                        : ListView.builder(
-                            controller: _scrollController,
-                            physics: const ClampingScrollPhysics(),
-                            reverse:
-                                true, // Always reverse to maintain scroll position
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 8.0, vertical: 16.0),
-                            itemCount: _getItemCount(messageList),
-                            // Performance optimizations
-                            itemExtent:
-                                null, // Let items size themselves for better layout
-                            cacheExtent:
-                                500.0, // Cache more items for smooth scrolling
-                            addAutomaticKeepAlives:
-                                false, // Better memory management
-                            addRepaintBoundaries:
-                                false, // We'll add them manually where needed
-                            itemBuilder: (context, index) {
-                              final item = _getItemAtIndex(messageList, index);
+      body: SafeArea(
+        top: false,
+        child: Stack(
+          children: [
+            // Simple background color without image
+            Container(
+              color: chatBackgroundColor,
+            ),
+            Column(
+              children: [
+                Expanded(
+                  child: Stack(
+                    children: [
+                      showNoResults
+                          ? Center(
+                              child: Text(
+                                'No messages found',
+                                style: TextStyle(
+                                    color: theme.colorScheme.onSurface
+                                        .withValues(alpha: 0.6)),
+                              ),
+                            )
+                          : ListView.builder(
+                              controller: _scrollController,
+                              physics: const ClampingScrollPhysics(),
+                              reverse:
+                                  true, // Always reverse to maintain scroll position
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 8.0, vertical: 16.0),
+                              itemCount: _getItemCount(messageList),
+                              // Performance optimizations
+                              itemExtent:
+                                  null, // Let items size themselves for better layout
+                              cacheExtent:
+                                  500.0, // Cache more items for smooth scrolling
+                              addAutomaticKeepAlives:
+                                  false, // Better memory management
+                              addRepaintBoundaries:
+                                  false, // We'll add them manually where needed
+                              itemBuilder: (context, index) {
+                                final item =
+                                    _getItemAtIndex(messageList, index);
 
-                              if (item is Message) {
-                                final message = item;
-                                final isCurrentMatch = _isSearching &&
-                                    _searchMatchIds.isNotEmpty &&
-                                    _searchMatchIds[_currentMatchIndex] ==
-                                        message.id;
+                                if (item is Message) {
+                                  final message = item;
+                                  final isCurrentMatch = _isSearching &&
+                                      _searchMatchIds.isNotEmpty &&
+                                      _searchMatchIds[_currentMatchIndex] ==
+                                          message.id;
 
-                                // Determine if this message should show avatar and sender name
-                                bool showAvatar = true;
-                                bool showSenderName = true;
+                                  // Determine if this message should show avatar and sender name
+                                  bool showAvatar = true;
+                                  bool showSenderName = true;
 
-                                if (index < _getItemCount(messageList) - 1) {
-                                  final nextItem =
-                                      _getItemAtIndex(messageList, index + 1);
-                                  if (nextItem is Message) {
-                                    final nextMessage = nextItem;
-                                    // If next message is from same sender, don't show avatar/name for current message
-                                    // Since list is reversed, "next" message is actually the previous chronological message
-                                    if (nextMessage.sender == message.sender &&
-                                        !message.isMe) {
-                                      showAvatar = false;
-                                      showSenderName = false;
+                                  if (index < _getItemCount(messageList) - 1) {
+                                    final nextItem =
+                                        _getItemAtIndex(messageList, index + 1);
+                                    if (nextItem is Message) {
+                                      final nextMessage = nextItem;
+                                      // If next message is from same sender, don't show avatar/name for current message
+                                      // Since list is reversed, "next" message is actually the previous chronological message
+                                      if (nextMessage.sender ==
+                                              message.sender &&
+                                          !message.isMe) {
+                                        showAvatar = false;
+                                        showSenderName = false;
+                                      }
                                     }
                                   }
+
+                                  return RepaintBoundary(
+                                    child: ChatMessageBubble(
+                                      key: _messageKeys[message.id],
+                                      message: message,
+                                      avatarUrl:
+                                          senderAvatarByName[message.sender],
+                                      searchQuery: _searchController.text,
+                                      isCurrentMatch: isCurrentMatch,
+                                      showAvatar: showAvatar,
+                                      showSenderName: showSenderName,
+                                      onSelectionChanged:
+                                          _onMessageSelectionChanged,
+                                      hasOtherMessagesSelected:
+                                          _selectedMessageIds.isNotEmpty &&
+                                              !_selectedMessageIds
+                                                  .contains(message.id),
+                                      isSelected: _selectedMessageIds
+                                          .contains(message.id),
+                                    ),
+                                  );
+                                } else if (item is String) {
+                                  // This is a date separator
+                                  return ChatDateSeparator(
+                                    date: item,
+                                    currentDate:
+                                        '25 August 2025', // Current date for comparison
+                                  );
                                 }
 
-                                return RepaintBoundary(
-                                  child: ChatMessageBubble(
-                                    key: _messageKeys[message.id],
-                                    message: message,
-                                    avatarUrl:
-                                        senderAvatarByName[message.sender],
-                                    searchQuery: _searchController.text,
-                                    isCurrentMatch: isCurrentMatch,
-                                    showAvatar: showAvatar,
-                                    showSenderName: showSenderName,
-                                    onSelectionChanged:
-                                        _onMessageSelectionChanged,
-                                    hasOtherMessagesSelected:
-                                        _selectedMessageIds.isNotEmpty &&
-                                            !_selectedMessageIds
-                                                .contains(message.id),
-                                    isSelected: _selectedMessageIds
-                                        .contains(message.id),
-                                  ),
-                                );
-                              } else if (item is String) {
-                                // This is a date separator
-                                return ChatDateSeparator(
-                                  date: item,
-                                  currentDate:
-                                      '25 August 2025', // Current date for comparison
-                                );
-                              }
-
-                              return const SizedBox.shrink();
-                            },
-                          ),
-                    // Scroll to bottom button - small and positioned to the right
-                    Positioned(
-                      bottom: 20,
-                      right: 12,
-                      child: AnimatedOpacity(
-                        opacity: _showScrollButton ? 1.0 : 0.0,
-                        duration: const Duration(milliseconds: 200),
-                        child: Container(
-                          width: 36,
-                          height: 36,
-                          decoration: BoxDecoration(
-                            color: theme.colorScheme.surface,
-                            borderRadius: BorderRadius.circular(18),
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withValues(alpha: 0.15),
-                                blurRadius: 6,
-                                offset: const Offset(0, 2),
-                              ),
-                            ],
-                          ),
-                          child: Material(
-                            color: Colors.transparent,
-                            child: InkWell(
+                                return const SizedBox.shrink();
+                              },
+                            ),
+                      // Scroll to bottom button - small and positioned to the right
+                      Positioned(
+                        bottom: 20,
+                        right: 12,
+                        child: AnimatedOpacity(
+                          opacity: _showScrollButton ? 1.0 : 0.0,
+                          duration: const Duration(milliseconds: 200),
+                          child: Container(
+                            width: 36,
+                            height: 36,
+                            decoration: BoxDecoration(
+                              color: theme.colorScheme.surface,
                               borderRadius: BorderRadius.circular(18),
-                              onTap: _scrollToBottom,
-                              child: Icon(
-                                Icons.keyboard_arrow_down,
-                                color: theme.colorScheme.onSurface
-                                    .withValues(alpha: 0.7),
-                                size: 20,
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withValues(alpha: 0.15),
+                                  blurRadius: 6,
+                                  offset: const Offset(0, 2),
+                                ),
+                              ],
+                            ),
+                            child: Material(
+                              color: Colors.transparent,
+                              child: InkWell(
+                                borderRadius: BorderRadius.circular(18),
+                                onTap: _scrollToBottom,
+                                child: Icon(
+                                  Icons.keyboard_arrow_down,
+                                  color: theme.colorScheme.onSurface
+                                      .withValues(alpha: 0.7),
+                                  size: 20,
+                                ),
                               ),
                             ),
                           ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-              _buildInfoBar(theme),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildInfoBar(ThemeData theme) {
-    final isDarkMode = theme.brightness == Brightness.dark;
-    final defaultStyle = theme.textTheme.bodyMedium?.copyWith(
-      color: theme.colorScheme.onSurface.withValues(alpha: 0.7),
-    );
-    final highlightStyle = theme.textTheme.bodyMedium?.copyWith(
-      color: Colors.lightBlueAccent,
-      fontWeight: FontWeight.w600,
-    );
-
-    return Container(
-      padding: const EdgeInsets.all(16),
-      color: isDarkMode ? Colors.black : Colors.white,
-      child: SafeArea(
-        top: false,
-        child: Row(
-          children: [
-            Icon(
-              Icons.info_outline,
-              size: 20,
-              color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: RichText(
-                text: TextSpan(
-                  style: defaultStyle,
-                  children: <TextSpan>[
-                    const TextSpan(text: 'Only '),
-                    TextSpan(text: 'teachers', style: highlightStyle),
-                    const TextSpan(text: ' and '),
-                    TextSpan(text: 'admins', style: highlightStyle),
-                    const TextSpan(text: ' can send messages'),
-                  ],
-                ),
-              ),
+              ],
             ),
           ],
         ),

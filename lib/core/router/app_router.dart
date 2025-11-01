@@ -4,7 +4,7 @@ import '../../presentation/screens/auth/account_selection_screen.dart';
 import '../../presentation/screens/auth/success_screen.dart';
 import '../../presentation/screens/dashboard/dashboard_screen.dart';
 import '../../presentation/screens/explore/explore_screen.dart';
-import '../../presentation/screens/multimedia/multimedia_screen.dart';
+import '../../presentation/screens/multimedia/chat_detail_screen.dart';
 import '../../presentation/screens/splash/splash_screen.dart';
 import '../../presentation/screens/fees/payment_success_screen.dart';
 import '../../presentation/screens/fees/payment_page.dart';
@@ -13,7 +13,6 @@ import '../../presentation/widgets/exams_results_card.dart';
 import '../../presentation/screens/support/support_screen.dart';
 import '../../presentation/screens/support/create_ticket_screen.dart';
 import '../../presentation/screens/notices/notice_board_screen.dart';
-import '../../presentation/screens/notices/notice_detail_screen.dart';
 import '../../presentation/screens/support/ticket_detail_screen.dart';
 import '../../presentation/screens/calendar/calendar_screen.dart';
 import '../../presentation/screens/timetable/timetable_screen.dart';
@@ -40,7 +39,6 @@ class AppRouter {
   static const String support = '/support';
   static const String createTicket = '/create-ticket';
   static const String noticeBoard = '/notice-board';
-  static const String noticeDetail = '/notice-detail';
   static const String ticketDetail = '/ticket-detail';
   static const String calendar = '/calendar';
   static const String timetable = '/timetable';
@@ -70,16 +68,21 @@ class AppRouter {
       case success:
         return _createSuccessRoute(const SuccessScreen());
       case dashboard:
-        bool playConfetti = false;
-        if (settings.arguments is Map &&
-            (settings.arguments as Map)['playConfetti'] == true) {
-          playConfetti = true;
+        final args = settings.arguments as Map<String, dynamic>?;
+        // Use fade-only transition when coming from success screen for better performance
+        if (args?['fromSuccess'] == true) {
+          return _createFadeRoute(const DashboardScreen());
         }
-        return _createRoute(DashboardScreen(playConfettiOnStart: playConfetti));
+        return _createRoute(const DashboardScreen());
       case explore:
         return _createRoute(const ExploreScreen());
       case multimedia:
-        return _createRoute(const MultimediaScreen());
+        // Navigate directly to St. Theresa's College chat
+        return _createRoute(const ChatDetailScreen(
+          groupName: 'St. Theresa\'s College',
+          avatarUrl: 'assets/images/school_logo.png',
+          chatType: 'class',
+        ));
 
       case paymentSuccess:
         final args = settings.arguments as Map<String, dynamic>? ?? {};
@@ -110,9 +113,6 @@ class AppRouter {
 
       case noticeBoard:
         return _createRoute(const NoticeBoardScreen());
-      case noticeDetail:
-        final args = settings.arguments as Map<String, dynamic>? ?? {};
-        return _createRoute(NoticeDetailScreen(announcement: args));
 
       case ticketDetail:
         final args = settings.arguments as Map<String, dynamic>? ?? {};
@@ -157,7 +157,7 @@ class AppRouter {
 
       case aboutDigiSchool:
         return _createRoute(const AboutDigiSchoolScreen());
-      
+
       // The appearanceSettings case is no longer needed
 
       default:
@@ -210,6 +210,19 @@ class AppRouter {
         );
       },
       transitionDuration: const Duration(milliseconds: 200),
+    );
+  }
+
+  static PageRouteBuilder _createFadeRoute(Widget page) {
+    return PageRouteBuilder(
+      pageBuilder: (context, animation, secondaryAnimation) => page,
+      transitionsBuilder: (context, animation, secondaryAnimation, child) {
+        return FadeTransition(
+          opacity: animation,
+          child: child,
+        );
+      },
+      transitionDuration: const Duration(milliseconds: 250),
     );
   }
 }

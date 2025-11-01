@@ -115,9 +115,14 @@ class _ChatMessageBubbleState extends State<ChatMessageBubble> {
               RepaintBoundary(
                 child: CircleAvatar(
                   radius: 16,
-                  backgroundColor: Colors.grey.shade300,
+                  backgroundColor: widget.avatarUrl != null &&
+                          !widget.avatarUrl!.startsWith('http')
+                      ? Colors.transparent
+                      : Colors.grey.shade300,
                   backgroundImage: widget.avatarUrl != null
-                      ? CachedNetworkImageProvider(widget.avatarUrl!)
+                      ? (widget.avatarUrl!.startsWith('http')
+                          ? CachedNetworkImageProvider(widget.avatarUrl!)
+                          : AssetImage(widget.avatarUrl!) as ImageProvider)
                       : null,
                   child: widget.avatarUrl == null
                       ? const Icon(Icons.person, size: 18, color: Colors.white)
